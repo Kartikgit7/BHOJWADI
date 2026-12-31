@@ -17,17 +17,52 @@ const UPLOADS_DIR = path.resolve(
 );
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
-const storage = multer.diskStorage({
+const IMAGE_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif"]);
+const MODEL_EXTS = new Set([".glb", ".gltf"]);
+
+const photoStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname || ".jpg").toLowerCase() || ".jpg";
-    const safeExt = [".png", ".jpg", ".jpeg", ".webp", ".gif"].includes(ext) ? ext : ".jpg";
+    const safeExt = IMAGE_EXTS.has(ext) ? ext : ".jpg";
     cb(null, `${Date.now()}-${Math.round(Math.random() * 1e6)}${safeExt}`);
   },
 });
 const upload = multer({
-  storage,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  storage: photoStorage,
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || "").toLowerCase();
+    if (ext && !IMAGE_EXTS.has(ext) && !(file.mimetype || "").startsWith("image/")) {
+      return cb(new Error("Only image files (.png, .jpg, .jpeg, .webp, .gif) are allowed."));
+    }
+    cb(null, true);
+  },
+});
+
+const adminMediaStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || "").toLowerCase();
+    if (MODEL_EXTS.has(ext)) {
+      return cb(null, `model-${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`);
+    }
+    const safeExt = IMAGE_EXTS.has(ext) ? ext : ".jpg";
+    cb(null, `${Date.now()}-${Math.round(Math.random() * 1e6)}${safeExt}`);
+  },
+});
+const adminUpload = multer({
+  storage: adminMediaStorage,
+  limits: { fileSize: 25 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || "").toLowerCase();
+    const isImage = IMAGE_EXTS.has(ext) || (file.mimetype || "").startsWith("image/");
+    const isModel = MODEL_EXTS.has(ext) || file.mimetype === "model/gltf-binary" || file.mimetype === "model/gltf+json";
+    if (!isImage && !isModel) {
+      return cb(new Error("Only images (.png, .jpg, .jpeg, .webp, .gif) or 3D models (.glb, .gltf) are allowed."));
+    }
+    cb(null, true);
+  },
 });
 
 function parseProduct(row) {
@@ -232,7 +267,21 @@ async function start() {
     })
   );
   app.use(express.json({ limit: "10mb" }));
-  app.use("/uploads", express.static(UPLOADS_DIR));
+  app.use(
+    "/uploads",
+    express.static(UPLOADS_DIR, {
+      setHeaders: (res, filePath) => {
+        const ext = path.extname(filePath).toLowerCase();
+        if (ext === ".glb") {
+          res.setHeader("Content-Type", "model/gltf-binary");
+        } else if (ext === ".gltf") {
+          res.setHeader("Content-Type", "model/gltf+json");
+        }
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+      },
+    })
+  );
 
   // Health check
   app.get("/api/health", (_req, res) => {
@@ -756,10 +805,26 @@ async function start() {
     res.status(201).json({ message });
   });
 
-  // ================= ADMIN: UPLOAD MEDIA =================
-  app.post("/api/admin/upload", requireAdmin, upload.single("file"), (req, res) => {
-    if (!req.file) return res.status(400).json({ error: "File is required." });
-    res.status(201).json({ url: `/uploads/${req.file.filename}` });
+  // ================= ADMIN: UPLOAD MEDIA (IMAGES & .GLB/.GLTF 3D MODELS) =================
+  app.post("/api/admin/upload", requireAdmin, (req, res) => {
+    adminUpload.single("file")(req, res, (err) => {
+      if (err) {
+        if (err.code === "LIMIT_FILE_SIZE") {
+          return res.status(413).json({ error: "File too large. Maximum size is 25 MB." });
+        }
+        return res.status(400).json({ error: err.message || "Upload failed." });
+      }
+      if (!req.file) return res.status(400).json({ error: "File is required." });
+      const ext = path.extname(req.file.filename).toLowerCase();
+      const kind = MODEL_EXTS.has(ext) ? "model" : "image";
+      res.status(201).json({
+        url: `/uploads/${req.file.filename}`,
+        filename: req.file.filename,
+        originalName: req.file.originalname,
+        size: req.file.size,
+        kind,
+      });
+    });
   });
 
   // ================= ADMIN: DASHBOARD STATS =================

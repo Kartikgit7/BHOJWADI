@@ -19,7 +19,7 @@ import {
 import { useStore } from '../context/StoreContext';
 import { useAuth } from '../context/AuthContext';
 import { DynamicIcon } from '../lib/icons';
-import { apiRequest, formatINR } from '../lib/api';
+import { apiRequest, formatINR, resolveAssetUrl } from '../lib/api';
 import type { Product } from '../types';
 
 export function StoreHeader() {
@@ -126,7 +126,7 @@ export function StoreHeader() {
           <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
             {content?.brand?.logoUrl ? (
               <img
-                src={content.brand.logoUrl}
+                src={resolveAssetUrl(content.brand.logoUrl)}
                 alt={content.brand.name}
                 className="w-9 h-9 md:w-10 md:h-10 rounded-lg object-cover border border-black/10"
               />
@@ -237,7 +237,7 @@ export function StoreHeader() {
                         className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-canvas transition"
                       >
                         <img
-                          src={p.imageUrl}
+                          src={resolveAssetUrl(p.imageUrl)}
                           alt={p.name}
                           className="w-10 h-10 rounded-md object-cover bg-surface-low shrink-0"
                         />

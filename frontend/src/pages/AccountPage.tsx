@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
-import { apiRequest, formatINR, relativeTime } from '../lib/api';
+import { apiRequest, formatINR, relativeTime, resolveAssetUrl } from '../lib/api';
 import { ProductCard } from '../components/ProductCard';
 import type { ChatMessage, Order, SharedPhoto } from '../types';
 
@@ -498,7 +498,7 @@ export function AccountPage() {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {photos.map((p) => (
                   <div key={p.id} className="relative group rounded-lg overflow-hidden border border-outline-soft">
-                    <img src={p.url} alt={p.caption || p.filename} className="w-full h-28 object-cover" />
+                    <img src={resolveAssetUrl(p.url)} alt={p.caption || p.filename} className="w-full h-28 object-cover" />
                     <button
                       type="button"
                       onClick={() => deletePhoto(p.id)}

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, Image as ImageIcon } from 'lucide-react';
 import type { AdminMember, SharedPhoto } from '../../types';
-import { apiRequest, relativeTime } from '../../lib/api';
+import { apiRequest, relativeTime, resolveAssetUrl } from '../../lib/api';
 
 interface MemberPhotosModalProps {
   member: AdminMember;
@@ -70,7 +70,7 @@ export function MemberPhotosModal({ member, onClose }: MemberPhotosModalProps) {
                   onClick={() => setLightbox(p)}
                   className="text-left rounded-xl overflow-hidden border border-outline-soft hover:border-primary/50 transition group"
                 >
-                  <img src={p.url} alt={p.caption || p.filename} className="w-full h-36 object-cover group-hover:scale-105 transition" />
+                  <img src={resolveAssetUrl(p.url)} alt={p.caption || p.filename} className="w-full h-36 object-cover group-hover:scale-105 transition" />
                   <div className="p-2.5 bg-white">
                     <div className="text-xs font-semibold text-ink truncate">{p.caption || p.filename}</div>
                     <div className="text-[10px] text-ink-subtle">{relativeTime(p.createdAt)}</div>
@@ -88,7 +88,7 @@ export function MemberPhotosModal({ member, onClose }: MemberPhotosModalProps) {
           onClick={() => setLightbox(null)}
         >
           <img
-            src={lightbox.url}
+            src={resolveAssetUrl(lightbox.url)}
             alt={lightbox.caption || ''}
             className="max-w-full max-h-[85vh] rounded-lg shadow-2xl"
           />

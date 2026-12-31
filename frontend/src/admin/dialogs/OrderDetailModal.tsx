@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, Printer, MapPin, CheckCircle2, Truck, Package } from 'lucide-react';
 import type { Order } from '../../types';
-import { apiRequest, formatINR } from '../../lib/api';
+import { apiRequest, formatINR, resolveAssetUrl } from '../../lib/api';
 
 interface OrderDetailModalProps {
   order: Order;
@@ -114,7 +114,7 @@ export function OrderDetailModal({ order, onClose, onUpdated }: OrderDetailModal
                 <div key={idx} className="px-4 py-3 flex items-center justify-between text-sm">
                   <div className="flex items-center gap-3">
                     {item.imageUrl && (
-                      <img src={item.imageUrl} alt="" className="w-10 h-10 rounded-md object-cover bg-surface-low" />
+                      <img src={resolveAssetUrl(item.imageUrl)} alt="" className="w-10 h-10 rounded-md object-cover bg-surface-low" />
                     )}
                     <div>
                       <div className="font-bold text-ink">{item.name}</div>

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { useAuth } from '../context/AuthContext';
-import { apiRequest, discountPercent, formatINR } from '../lib/api';
+import { apiRequest, discountPercent, formatINR, resolveAssetUrl } from '../lib/api';
 import type { Product, Review } from '../types';
 import { Spice3DViewer } from '../components/Spice3DViewer';
 import { ProductCard } from '../components/ProductCard';
@@ -204,7 +204,7 @@ export function ProductDetailPage() {
             {viewMode === 'photo' ? (
               <div className="aspect-square rounded-lg overflow-hidden bg-surface-low">
                 <img
-                  src={activePhoto || product.imageUrl}
+                  src={resolveAssetUrl(activePhoto || product.imageUrl)}
                   alt={product.fullTitle}
                   className="w-full h-full object-cover"
                 />
@@ -228,7 +228,7 @@ export function ProductDetailPage() {
                       activePhoto === url ? 'border-primary' : 'border-transparent hover:border-outline-variant'
                     }`}
                   >
-                    <img src={url} alt="" className="w-full h-full object-cover" />
+                    <img src={resolveAssetUrl(url)} alt="" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>

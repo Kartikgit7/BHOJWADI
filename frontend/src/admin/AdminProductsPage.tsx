@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Plus, Trash2, Save, Box, Upload, Edit3, X } from 'lucide-react';
+import { Plus, Trash2, Save, Box, Upload, Edit3, X, Loader2 } from 'lucide-react';
 import { AdminShell } from './AdminShell';
 import { Spice3DViewer } from '../components/Spice3DViewer';
-import { apiRequest, formatINR } from '../lib/api';
+import { apiRequest, formatINR, resolveAssetUrl } from '../lib/api';
 import type { Category, Model3DConfig, Model3DFinish, Model3DShape, PackVariant, Product } from '../types';
 import { useStore } from '../context/StoreContext';
 
@@ -60,6 +60,8 @@ export function AdminProductsPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingGlb, setUploadingGlb] = useState(false);
 
   const load = useCallback(async () => {
     const [p, c] = await Promise.all([
@@ -114,15 +116,50 @@ export function AdminProductsPage() {
 
   const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file || !editing) return;
+    if (file.size > 25 * 1024 * 1024) {
+      showToast('Image too large (max 25 MB).');
+      return;
+    }
+    setUploadingImage(true);
     const fd = new FormData();
     fd.append('file', file);
     try {
       const res = await apiRequest<{ url: string }>('/api/admin/upload', { method: 'POST', body: fd });
-      setEditing({ ...editing, imageUrl: res.url, gallery: [res.url, ...(editing.gallery || [])] });
+      setEditing({ ...editing, imageUrl: res.url, gallery: [res.url, ...(editing.gallery || []).filter((u) => u !== res.url)] });
       showToast('Image uploaded!');
     } catch (err: any) {
-      showToast(err.message);
+      showToast(err.message || 'Image upload failed.');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleUploadGlb = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !editing) return;
+    const lower = file.name.toLowerCase();
+    if (!lower.endsWith('.glb') && !lower.endsWith('.gltf')) {
+      showToast('Please select a .glb or .gltf 3D model file.');
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      showToast('3D model too large (max 25 MB).');
+      return;
+    }
+    setUploadingGlb(true);
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const res = await apiRequest<{ url: string }>('/api/admin/upload', { method: 'POST', body: fd });
+      updateModel({ glbUrl: res.url });
+      showToast('.glb 3D model uploaded! Preview updated live.');
+    } catch (err: any) {
+      showToast(err.message || '3D model upload failed.');
+    } finally {
+      setUploadingGlb(false);
     }
   };
 
@@ -167,7 +204,7 @@ export function AdminProductsPage() {
             >
               <div className="flex gap-3 p-4">
                 <img
-                  src={p.imageUrl}
+                  src={resolveAssetUrl(p.imageUrl)}
                   alt={p.name}
                   className="w-20 h-20 rounded-xl object-cover bg-surface-low border border-outline-soft shrink-0"
                 />
@@ -190,6 +227,11 @@ export function AdminProductsPage() {
                   {p.isBestseller && (
                     <span className="px-2 py-0.5 rounded-sm bg-primary-soft text-primary text-[10px] font-bold">
                       Bestseller
+                    </span>
+                  )}
+                  {p.model3d?.glbUrl && (
+                    <span className="px-2 py-0.5 rounded-sm bg-blue-50 text-blue-700 text-[10px] font-bold">
+                      .GLB
                     </span>
                   )}
                   {p.isFeatured3d && (
@@ -325,13 +367,30 @@ export function AdminProductsPage() {
                 </div>
 
                 {/* Image picker / upload */}
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
                     <label className="text-[11px] font-bold text-ink-subtle">Product Photo</label>
                     <label className="text-xs font-bold text-primary cursor-pointer inline-flex items-center gap-1 hover:underline">
-                      <Upload className="w-3.5 h-3.5" /> Upload custom
-                      <input type="file" accept="image/*" onChange={handleUploadImage} className="hidden" />
+                      {uploadingImage ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                      {uploadingImage ? 'Uploading…' : 'Upload custom'}
+                      <input type="file" accept="image/*" onChange={handleUploadImage} className="hidden" disabled={uploadingImage} />
                     </label>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    {editing.imageUrl && (
+                      <img
+                        src={resolveAssetUrl(editing.imageUrl)}
+                        alt=""
+                        className="w-12 h-12 rounded-lg object-cover border border-outline-soft bg-surface-low shrink-0"
+                      />
+                    )}
+                    <input
+                      type="text"
+                      value={editing.imageUrl || ''}
+                      onChange={(e) => setEditing({ ...editing, imageUrl: e.target.value })}
+                      placeholder="Image URL or /uploads/..."
+                      className="flex-1 px-3 py-1.5 rounded-lg border border-outline-soft bg-canvas text-xs"
+                    />
                   </div>
                   <div className="flex gap-2 overflow-x-auto pb-1">
                     {STUDIO_IMAGES.map((url) => (
@@ -465,6 +524,51 @@ export function AdminProductsPage() {
                     brandName={content?.brand.name || 'Bhojwadi Masale'}
                     height={300}
                   />
+
+                  {/* Custom .GLB / .GLTF 3D Model Upload */}
+                  <div className="p-3 rounded-xl bg-white border border-outline-soft space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[11px] font-bold text-ink flex items-center gap-1.5">
+                          <Box className="w-3.5 h-3.5 text-primary" />
+                          Custom 3D Model (.GLB / .GLTF)
+                        </div>
+                        <div className="text-[10px] text-ink-subtle">
+                          Upload your own 3D file (max 25 MB) — overrides default pack shape
+                        </div>
+                      </div>
+                      <label className="px-2.5 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 shrink-0 transition">
+                        {uploadingGlb ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                        {uploadingGlb ? 'Uploading…' : 'Upload .GLB'}
+                        <input
+                          type="file"
+                          accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
+                          onChange={handleUploadGlb}
+                          disabled={uploadingGlb}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={editing.model3d?.glbUrl || ''}
+                        onChange={(e) => updateModel({ glbUrl: e.target.value.trim() || undefined })}
+                        placeholder="https://... or /uploads/model.glb"
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-canvas border border-outline-soft text-[11px]"
+                      />
+                      {editing.model3d?.glbUrl && (
+                        <button
+                          type="button"
+                          onClick={() => updateModel({ glbUrl: undefined })}
+                          className="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-[11px] font-bold shrink-0 hover:bg-red-100"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>

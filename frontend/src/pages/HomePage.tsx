@@ -6,7 +6,7 @@ import { DynamicIcon } from '../lib/icons';
 import { ProductCard } from '../components/ProductCard';
 import { Spice3DViewer } from '../components/Spice3DViewer';
 import { HeroCarousel } from '../components/HeroCarousel';
-import { discountPercent } from '../lib/api';
+import { discountPercent, resolveAssetUrl } from '../lib/api';
 
 function useCountdown(endsAt?: string) {
   const [left, setLeft] = useState('00 : 00 : 00');
@@ -127,7 +127,7 @@ export function HomePage() {
               >
                 <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl overflow-hidden bg-surface-low border border-outline-soft group-hover:border-primary/50 group-hover:scale-105 transition shadow-sm">
                   <img
-                    src={cat.imageUrl}
+                    src={resolveAssetUrl(cat.imageUrl)}
                     alt={cat.name}
                     className="w-full h-full object-cover"
                   />
@@ -243,7 +243,7 @@ export function HomePage() {
                 </span>
               </div>
               <img
-                src={b.imageUrl || '/images/image_1.png'}
+                src={resolveAssetUrl(b.imageUrl || '/images/image_1.png')}
                 alt={b.title}
                 className="w-24 h-24 md:w-28 md:h-28 rounded-xl object-cover shadow-sm shrink-0 group-hover:scale-105 transition"
               />
@@ -339,7 +339,7 @@ export function HomePage() {
                     >
                       <div className="aspect-[4/3] rounded-md overflow-hidden bg-surface-low mb-2">
                         <img
-                          src={item.imageUrl}
+                          src={resolveAssetUrl(item.imageUrl)}
                           alt={item.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition"
                         />

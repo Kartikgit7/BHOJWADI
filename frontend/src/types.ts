@@ -11,6 +11,7 @@ export type Model3DFinish = 'matte' | 'gloss' | 'metallic';
 
 export interface Model3DConfig {
   shape: Model3DShape;
+  glbUrl?: string;
   primaryColor: string;
   accentColor: string;
   bodyColor: string;

@@ -24,6 +24,18 @@ export function getApiBaseUrl(): string {
   return '';
 }
 
+export function resolveAssetUrl(url?: string | null): string {
+  if (!url) return '';
+  const trimmed = String(url).trim();
+  if (!trimmed) return '';
+  if (/^(https?:|data:|blob:)/i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/uploads/')) {
+    const base = getApiBaseUrl();
+    return base ? `${base}${trimmed}` : trimmed;
+  }
+  return trimmed;
+}
+
 export function getWsUrl(token: string): string {
   const envBase = (import.meta as any).env?.VITE_API_BASE_URL;
   if (envBase) {

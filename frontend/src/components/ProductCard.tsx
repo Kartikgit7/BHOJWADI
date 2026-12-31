@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Star, Box, Heart, Eye, ShieldCheck, ShoppingCart } from 'lucide-react';
 import type { Product } from '../types';
-import { discountPercent, formatINR } from '../lib/api';
+import { discountPercent, formatINR, resolveAssetUrl } from '../lib/api';
 import { useStore } from '../context/StoreContext';
 
 interface ProductCardProps {
@@ -31,7 +31,7 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
       <div className="relative aspect-[4/3] bg-surface-low overflow-hidden">
         <Link to={`/product/${product.slug}`} className="block w-full h-full">
           <img
-            src={product.imageUrl}
+            src={resolveAssetUrl(product.imageUrl)}
             alt={product.name}
             loading="lazy"
             className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300"

@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Save, Plus, Trash2, ExternalLink, Palette, Sparkles, Clock, LayoutGrid, Image as ImageIcon } from 'lucide-react';
+import { Save, Plus, Trash2, ExternalLink, Palette, Sparkles, Clock, LayoutGrid, Image as ImageIcon, Upload, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AdminShell } from './AdminShell';
 import { IconPickerModal } from '../components/IconPickerModal';
 import { DynamicIcon } from '../lib/icons';
-import { apiRequest } from '../lib/api';
+import { apiRequest, resolveAssetUrl } from '../lib/api';
 import { applyThemeToDocument, useStore } from '../context/StoreContext';
 import type {
   BankOffer,
@@ -101,6 +101,45 @@ const DEFAULT_VIS: LayoutVisibility = {
   showNotices: true,
   showHeritageStory: true,
 };
+
+function ImageUploadBtn({
+  onUploaded,
+  onError,
+  label = 'Upload',
+}: {
+  onUploaded: (url: string) => void;
+  onError: (msg: string) => void;
+  label?: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      onError('File too large (max 25 MB).');
+      return;
+    }
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await apiRequest<{ url: string }>('/api/admin/upload', { method: 'POST', body: fd });
+      onUploaded(res.url);
+    } catch (err: any) {
+      onError(err.message || 'Upload failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <label className="px-2.5 py-2 rounded-lg border border-primary/30 bg-primary-soft/30 hover:bg-primary-soft/60 text-primary text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 transition">
+      {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+      {busy ? 'Uploading…' : label}
+      <input type="file" accept="image/*" onChange={handleChange} disabled={busy} className="hidden" />
+    </label>
+  );
+}
 
 type CmsTab =
   | 'theme'
@@ -504,16 +543,30 @@ export function AdminCmsPage() {
                     placeholder="Badge Pill"
                     className="px-3 py-2 rounded-lg bg-white border border-outline-soft text-xs"
                   />
-                  <input
-                    value={sl.imageUrl}
-                    onChange={(e) => {
-                      const next = [...slides];
-                      next[idx] = { ...next[idx], imageUrl: e.target.value };
-                      setContent({ ...content, heroSlides: next });
-                    }}
-                    placeholder="Image URL"
-                    className="px-3 py-2 rounded-lg bg-white border border-outline-soft text-xs"
-                  />
+                  <div className="flex items-center gap-2">
+                    {sl.imageUrl && (
+                      <img src={resolveAssetUrl(sl.imageUrl)} alt="" className="w-9 h-9 rounded-md object-cover border border-outline-soft shrink-0" />
+                    )}
+                    <input
+                      value={sl.imageUrl}
+                      onChange={(e) => {
+                        const next = [...slides];
+                        next[idx] = { ...next[idx], imageUrl: e.target.value };
+                        setContent({ ...content, heroSlides: next });
+                      }}
+                      placeholder="Image URL"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-white border border-outline-soft text-xs"
+                    />
+                    <ImageUploadBtn
+                      onUploaded={(url) => {
+                        const next = [...slides];
+                        next[idx] = { ...next[idx], imageUrl: url };
+                        setContent({ ...content, heroSlides: next });
+                        showToast('Slide image uploaded! Click Publish Live to save.');
+                      }}
+                      onError={showToast}
+                    />
+                  </div>
                   <textarea
                     rows={2}
                     value={sl.subtitle}
@@ -751,16 +804,28 @@ export function AdminCmsPage() {
                     placeholder="Up to 25% Off"
                     className="px-3 py-1.5 rounded-lg bg-white border border-outline-soft text-xs"
                   />
-                  <input
-                    value={b.imageUrl}
-                    onChange={(e) => {
-                      const next = [...promoBanners];
-                      next[idx] = { ...next[idx], imageUrl: e.target.value };
-                      setContent({ ...content, promoBanners: next });
-                    }}
-                    placeholder="Image URL"
-                    className="px-3 py-1.5 rounded-lg bg-white border border-outline-soft text-xs"
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      value={b.imageUrl}
+                      onChange={(e) => {
+                        const next = [...promoBanners];
+                        next[idx] = { ...next[idx], imageUrl: e.target.value };
+                        setContent({ ...content, promoBanners: next });
+                      }}
+                      placeholder="Image URL"
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-outline-soft text-xs"
+                    />
+                    <ImageUploadBtn
+                      label=""
+                      onUploaded={(url) => {
+                        const next = [...promoBanners];
+                        next[idx] = { ...next[idx], imageUrl: url };
+                        setContent({ ...content, promoBanners: next });
+                        showToast('Banner image uploaded!');
+                      }}
+                      onError={showToast}
+                    />
+                  </div>
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
@@ -886,12 +951,25 @@ export function AdminCmsPage() {
               </div>
               <div className="sm:col-span-2">
                 <label className="text-[11px] font-bold text-ink-subtle block mb-1">Custom Logo Image URL (optional)</label>
-                <input
-                  value={content.brand.logoUrl || ''}
-                  onChange={(e) => setContent({ ...content, brand: { ...content.brand, logoUrl: e.target.value } })}
-                  placeholder="https://... or leave empty to use icon emblem"
-                  className="w-full px-3 py-2 rounded-lg border border-outline-soft bg-canvas text-sm"
-                />
+                <div className="flex items-center gap-2">
+                  {content.brand.logoUrl && (
+                    <img src={resolveAssetUrl(content.brand.logoUrl)} alt="" className="w-9 h-9 rounded-lg object-cover border border-outline-soft shrink-0" />
+                  )}
+                  <input
+                    value={content.brand.logoUrl || ''}
+                    onChange={(e) => setContent({ ...content, brand: { ...content.brand, logoUrl: e.target.value } })}
+                    placeholder="https://... or upload image"
+                    className="flex-1 px-3 py-2 rounded-lg border border-outline-soft bg-canvas text-sm"
+                  />
+                  <ImageUploadBtn
+                    label="Upload Logo"
+                    onUploaded={(url) => {
+                      setContent({ ...content, brand: { ...content.brand, logoUrl: url } });
+                      showToast('Logo uploaded! Click Publish Live to save.');
+                    }}
+                    onError={showToast}
+                  />
+                </div>
               </div>
               <div className="sm:col-span-2">
                 <label className="text-[11px] font-bold text-ink-subtle block mb-1">Search Bar Placeholder Text</label>
@@ -1025,7 +1103,15 @@ export function AdminCmsPage() {
                 value={newCatImg}
                 onChange={(e) => setNewCatImg(e.target.value)}
                 placeholder="Image URL"
-                className="w-44 px-3 py-2 rounded-lg bg-white border border-outline-soft text-xs"
+                className="w-40 px-3 py-2 rounded-lg bg-white border border-outline-soft text-xs"
+              />
+              <ImageUploadBtn
+                label="Upload"
+                onUploaded={(url) => {
+                  setNewCatImg(url);
+                  showToast('Category image uploaded!');
+                }}
+                onError={showToast}
               />
               <button
                 type="button"
@@ -1051,11 +1137,23 @@ export function AdminCmsPage() {
                     onBlur={(e) => e.target.value !== c.name && updateCat(c, { name: e.target.value })}
                     className="flex-1 min-w-[140px] px-3 py-1.5 rounded-lg border border-outline-soft bg-canvas text-sm font-semibold"
                   />
+                  {c.imageUrl && (
+                    <img src={resolveAssetUrl(c.imageUrl)} alt="" className="w-9 h-9 rounded-lg object-cover border border-outline-soft shrink-0" />
+                  )}
                   <input
+                    key={c.imageUrl}
                     defaultValue={c.imageUrl}
                     onBlur={(e) => e.target.value !== c.imageUrl && updateCat(c, { imageUrl: e.target.value })}
                     placeholder="Image URL"
-                    className="w-48 px-2.5 py-1.5 rounded-lg border border-outline-soft bg-canvas text-xs"
+                    className="w-40 px-2.5 py-1.5 rounded-lg border border-outline-soft bg-canvas text-xs"
+                  />
+                  <ImageUploadBtn
+                    label=""
+                    onUploaded={(url) => {
+                      updateCat(c, { imageUrl: url });
+                      showToast('Category photo updated!');
+                    }}
+                    onError={showToast}
                   />
                   <button
                     type="button"

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { MapPin, Minus, Plus, Trash2, ShieldCheck, CheckCircle2, Tag, Crosshair, Bookmark, ShoppingCart, Truck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { useAuth } from '../context/AuthContext';
-import { apiRequest, discountPercent, formatINR } from '../lib/api';
+import { apiRequest, discountPercent, formatINR, resolveAssetUrl } from '../lib/api';
 import type { Order } from '../types';
 
 export function CartCheckoutPage() {
@@ -274,7 +274,7 @@ export function CartCheckoutPage() {
                 return (
                   <div key={`${item.productId}-${item.variantLabel}`} className="py-4 flex items-center gap-4">
                     <img
-                      src={item.imageUrl}
+                      src={resolveAssetUrl(item.imageUrl)}
                       alt={item.name}
                       className="w-20 h-20 rounded-md object-cover bg-surface-low border border-outline-soft shrink-0"
                     />
@@ -353,7 +353,7 @@ export function CartCheckoutPage() {
                 {savedForLater.map((item) => (
                   <div key={`saved-${item.productId}-${item.variantLabel}`} className="py-3 flex items-center gap-3.5">
                     <img
-                      src={item.imageUrl}
+                      src={resolveAssetUrl(item.imageUrl)}
                       alt={item.name}
                       className="w-16 h-16 rounded-md object-cover bg-surface-low border border-outline-soft shrink-0"
                     />

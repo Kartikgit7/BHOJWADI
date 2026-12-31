@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { HeroSlide } from '../types';
+import { resolveAssetUrl } from '../lib/api';
 
 interface HeroCarouselProps {
   slides: HeroSlide[];
@@ -74,7 +75,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
         {/* Right visual */}
         <div className="lg:col-span-6 relative min-h-[220px] lg:min-h-full overflow-hidden">
           <img
-            src={slide.imageUrl || '/images/image_8.png'}
+            src={resolveAssetUrl(slide.imageUrl || '/images/image_8.png')}
             alt={slide.title}
             className="w-full h-full object-cover"
           />

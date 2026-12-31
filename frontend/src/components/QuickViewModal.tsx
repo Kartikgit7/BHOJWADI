@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { X, Star, Heart, ShoppingCart, Zap, Box, Image as ImageIcon, ShieldCheck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { discountPercent, formatINR } from '../lib/api';
+import { discountPercent, formatINR, resolveAssetUrl } from '../lib/api';
 import { Spice3DViewer } from './Spice3DViewer';
 
 export function QuickViewModal() {
@@ -64,7 +64,7 @@ export function QuickViewModal() {
 
             {viewMode === 'photo' ? (
               <div className="aspect-square rounded-xl overflow-hidden bg-surface-low border border-outline-soft">
-                <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
+                <img src={resolveAssetUrl(product.imageUrl)} alt={product.name} className="w-full h-full object-cover" />
               </div>
             ) : (
               <Spice3DViewer

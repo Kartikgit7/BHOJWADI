@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RotateCcw, Pause, Play, Maximize2 } from 'lucide-react';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RotateCcw, Pause, Play, Maximize2, Loader2, AlertCircle } from 'lucide-react';
 import type { Model3DConfig } from '../types';
+import { resolveAssetUrl } from '../lib/api';
 
 interface Spice3DViewerProps {
   config: Model3DConfig;
@@ -190,10 +192,20 @@ export function Spice3DViewer({
   const controlsRef = useRef<OrbitControls | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const [paused, setPaused] = useState(!config.autoRotate);
+  const [loadingModel, setLoadingModel] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [forceFallback, setForceFallback] = useState(false);
+
+  const customGlbUrl = !forceFallback && config.glbUrl?.trim() ? resolveAssetUrl(config.glbUrl.trim()) : '';
 
   useEffect(() => {
     setPaused(!config.autoRotate);
   }, [config.autoRotate]);
+
+  useEffect(() => {
+    setForceFallback(false);
+    setLoadError(null);
+  }, [config.glbUrl]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -263,8 +275,9 @@ export function Spice3DViewer({
     stage.receiveShadow = true;
     scene.add(stage);
 
-    const group = new THREE.Group();
-    const labelTex = createLabelTexture(config, brandName, config.shape);
+    let cancelled = false;
+    let gltfRoot: THREE.Object3D | null = null;
+    const labelTex = customGlbUrl ? null : createLabelTexture(config, brandName, config.shape);
     const finishRoughness =
       config.finish === 'metallic' ? 0.25 : config.finish === 'gloss' ? 0.18 : 0.78;
     const finishMetalness =
@@ -274,7 +287,50 @@ export function Spice3DViewer({
     const accentColor = new THREE.Color(config.accentColor || '#D98218');
     const powderColor = new THREE.Color(config.powderColor || '#6B381B');
 
-    if (config.shape === 'pouch') {
+    const group = new THREE.Group();
+
+    if (customGlbUrl) {
+      setLoadingModel(true);
+      setLoadError(null);
+      const loader = new GLTFLoader();
+      loader.setCrossOrigin('anonymous');
+      loader.load(
+        customGlbUrl,
+        (gltf) => {
+          if (cancelled) return;
+          gltfRoot = gltf.scene;
+          const box = new THREE.Box3().setFromObject(gltfRoot);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const scale = 2.6 / maxDim;
+          gltfRoot.scale.setScalar(scale);
+
+          gltfRoot.position.sub(center.multiplyScalar(scale));
+          const scaledBox = new THREE.Box3().setFromObject(gltfRoot);
+          gltfRoot.position.y += -1.41 - scaledBox.min.y;
+
+          gltfRoot.traverse((obj: any) => {
+            if (obj.isMesh) {
+              obj.castShadow = true;
+              obj.receiveShadow = true;
+            }
+          });
+
+          group.add(gltfRoot);
+          setLoadingModel(false);
+        },
+        undefined,
+        () => {
+          if (cancelled) return;
+          setLoadingModel(false);
+          setLoadError('Could not load .glb 3D model. Check URL or upload again.');
+        }
+      );
+    } else if (config.shape === 'pouch') {
       // Realistic stand-up aroma-lock spice pouch
       const pouchGeo = new THREE.BoxGeometry(1.75, 2.45, 0.72, 16, 20, 8);
       const pos = pouchGeo.attributes.position;
@@ -515,13 +571,30 @@ export function Spice3DViewer({
     ro.observe(container);
 
     return () => {
+      cancelled = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
       controls.dispose();
-      labelTex.dispose();
+      labelTex?.dispose();
+      if (gltfRoot) {
+        gltfRoot.traverse((obj: any) => {
+          if (obj.isMesh) {
+            obj.geometry?.dispose?.();
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m: any) => {
+              if (!m) return;
+              Object.values(m).forEach((val: any) => {
+                if (val && val.isTexture) val.dispose?.();
+              });
+              m.dispose?.();
+            });
+          }
+        });
+      }
       renderer.dispose();
     };
   }, [
+    customGlbUrl,
     config.shape,
     config.primaryColor,
     config.accentColor,
@@ -561,11 +634,35 @@ export function Spice3DViewer({
     >
       <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
+      {loadingModel && (
+        <div className="absolute inset-0 bg-[#FAF5EE]/80 backdrop-blur-[1px] flex flex-col items-center justify-center gap-2 z-10">
+          <Loader2 className="w-6 h-6 text-primary animate-spin" />
+          <span className="text-xs font-bold text-ink">Loading 3D .glb model…</span>
+        </div>
+      )}
+
+      {loadError && (
+        <div className="absolute inset-0 bg-[#FAF5EE]/95 flex flex-col items-center justify-center gap-2.5 p-4 text-center z-10">
+          <AlertCircle className="w-6 h-6 text-red-600" />
+          <p className="text-xs font-semibold text-ink max-w-[260px]">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setLoadError(null);
+              setForceFallback(true);
+            }}
+            className="px-3 py-1.5 rounded-lg bg-primary text-white text-[11px] font-bold hover:bg-primary-hover transition"
+          >
+            Show Default 3D Pack
+          </button>
+        </div>
+      )}
+
       {showControls && (
         <>
           <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-outline-soft text-[11px] font-semibold text-primary shadow-sm pointer-events-none">
             <Maximize2 className="w-3 h-3" />
-            Interactive 3D • Drag to rotate
+            {customGlbUrl ? 'Custom 3D (.GLB) • Drag to rotate' : 'Interactive 3D • Drag to rotate'}
           </div>
 
           <div className="absolute bottom-3 right-3 flex items-center gap-1.5">
