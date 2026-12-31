@@ -1,0 +1,16 @@
+{
+  "name": "Bhojwadi Masale",
+  "short_name": "Bhojwadi",
+  "description": "Pure stone-ground Indian spices with interactive 3D pack preview & live support.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF9F5",
+  "theme_color": "#962305",
+  "icons": [
+    {
+      "src": "/images/image_1.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

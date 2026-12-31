@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bhojwadi Masale</string>
+    <string name="title_activity_main">Bhojwadi Masale</string>
+    <string name="package_name">com.bhojwadi.masale</string>
+    <string name="custom_url_scheme">com.bhojwadi.masale</string>
+</resources>

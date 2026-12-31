@@ -1,0 +1,114 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --c-primary: 150 35 5;
+    --c-primary-container: 184 59 29;
+    --c-primary-hover: 122 28 3;
+    --c-primary-soft: 255 223 215;
+    --c-secondary: 140 80 0;
+    --c-secondary-soft: 255 243 224;
+    --c-accent: 217 130 24;
+    --c-canvas: 251 249 245;
+    --c-header-bg: #ffffff;
+    --c-header-text: #1b1c1a;
+    --r-btn: 6px;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: rgb(var(--c-canvas));
+    color: #1b1c1a;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: 'Manrope', sans-serif;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.25s ease-out both;
+}
+
+.btn-themed {
+  border-radius: var(--r-btn);
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.font-price {
+  font-family: 'Space Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d7cdc6;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b9a99f;
+}
+
+/* Subtle KPI pattern backgrounds (inspired by E:\kartik\loan app) */
+.kpi-pattern-wave {
+  background-image: radial-gradient(circle at 95% 15%, rgba(150, 35, 5, 0.08) 0%, transparent 55%),
+    radial-gradient(circle at 10% 95%, rgba(217, 130, 24, 0.06) 0%, transparent 45%);
+}
+.kpi-pattern-amber {
+  background-image: radial-gradient(circle at 90% 10%, rgba(217, 130, 24, 0.14) 0%, transparent 55%);
+}
+.kpi-pattern-green {
+  background-image: radial-gradient(circle at 90% 15%, rgba(22, 101, 52, 0.1) 0%, transparent 55%);
+}
+.kpi-pattern-dark {
+  background: linear-gradient(135deg, #2a1d18 0%, #4b2113 60%, #962305 100%);
+}
+
+/* Safe area padding for iOS/Android Capacitor */
+.safe-bottom {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Print invoice styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Hide scrollbar for mobile category strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
