@@ -19,7 +19,7 @@ export function getApiBaseUrl(): string {
   const envBase = (import.meta as any).env?.VITE_API_BASE_URL;
   if (envBase) return String(envBase).replace(/\/+$/, '');
   if (typeof window !== 'undefined' && (window.location.protocol === 'capacitor:' || (window.location.hostname === 'localhost' && window.location.port === ''))) {
-    return 'https://amaanah-backend.onrender.com';
+    return 'https://bhojwadi-masale-api.onrender.com';
   }
   return '';
 }
@@ -32,7 +32,7 @@ export function getWsUrl(token: string): string {
     return `${proto}//${u.host}/ws?token=${encodeURIComponent(token)}`;
   }
   if (typeof window !== 'undefined' && (window.location.protocol === 'capacitor:' || (window.location.hostname === 'localhost' && window.location.port === ''))) {
-    return `wss://amaanah-backend.onrender.com/ws?token=${encodeURIComponent(token)}`;
+    return `wss://bhojwadi-masale-api.onrender.com/ws?token=${encodeURIComponent(token)}`;
   }
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${proto}//${window.location.host}/ws?token=${encodeURIComponent(token)}`;
