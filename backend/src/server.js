@@ -1537,6 +1537,17 @@ async function start() {
       }
       res.sendFile(path.join(distDir, "index.html"));
     });
+  } else {
+    app.get("/", (_req, res) => {
+      res.json({
+        ok: true,
+        service: "bhojwadi-masale-api",
+        status: "running",
+        health: "/api/health",
+        bootstrap: "/api/store/bootstrap",
+        time: new Date().toISOString(),
+      });
+    });
   }
 
   server.listen(PORT, "0.0.0.0", () => {
