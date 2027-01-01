@@ -52,7 +52,7 @@ export function LiveViewModal({ member, onClose }: LiveViewModalProps) {
         setState('unavailable');
         setMessage(
           msg.reason === 'sharing-off'
-            ? `${member.fullName} has Camera, Mic, and Screen sharing turned OFF in their Privacy settings.`
+            ? `${member.fullName} has Camera and Mic sharing turned OFF in their Privacy settings.`
             : msg.reason === 'offline'
             ? `${member.fullName} is currently offline.`
             : 'Live stream unavailable.'
@@ -157,12 +157,9 @@ export function LiveViewModal({ member, onClose }: LiveViewModalProps) {
                 <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${member.micEnabled ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-white/60'}`}>
                   Mic: {member.micEnabled ? 'ON' : 'OFF'}
                 </span>
-                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${member.screenEnabled ? 'bg-indigo-500/30 text-indigo-200' : 'bg-white/10 text-white/60'}`}>
-                  Screen: {member.screenEnabled ? 'ON' : 'OFF'}
-                </span>
               </div>
               <p className="text-xs text-heritage-muted mt-3">
-                Customers must explicitly turn ON Camera, Mic, or Screen sharing in their Account → Privacy &amp; Live Support tab.
+                Customers must explicitly turn ON Camera or Mic sharing in their Account → Privacy &amp; Live Support tab.
               </p>
             </div>
           )}

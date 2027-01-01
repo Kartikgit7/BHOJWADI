@@ -46,7 +46,6 @@ function getSafeUser(row) {
     lastSeenAt: row.last_seen_at || null,
     cameraEnabled: Boolean(row.camera_enabled),
     micEnabled: Boolean(row.mic_enabled),
-    screenEnabled: Boolean(row.screen_enabled),
     locationEnabled: Boolean(row.location_enabled),
     photosEnabled: Boolean(row.photos_enabled),
     createdAt: row.created_at,

@@ -44,7 +44,7 @@ export function AdminShell({ title, subtitle, stats, actions, children }: AdminS
     { to: '/admin/products', label: 'Products & 3D', icon: Box },
     { to: '/admin/cms', label: 'Website Text & Icons', icon: Palette },
     { to: '/admin/members', label: 'Members & Live', icon: Users },
-    { to: '/admin/locations', label: 'Locations & Screen', icon: MapPin },
+    { to: '/admin/locations', label: 'Locations & Live', icon: MapPin },
     ...(isSuperAdmin ? [{ to: '/admin/admins', label: 'Admins & Team', icon: ShieldCheck }] : []),
     { to: '/admin/notices', label: 'Notices', icon: Megaphone },
     { to: '/admin/chats', label: 'Secure Chats', icon: MessageSquare, badge: stats?.unreadChats, badgeTone: 'red' },

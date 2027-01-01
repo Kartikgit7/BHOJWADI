@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, MapPin, Video, Image as ImageIcon, Mic, Monitor, ShoppingBag } from 'lucide-react';
+import { X, MapPin, Video, Image as ImageIcon, Mic, ShoppingBag } from 'lucide-react';
 import type { AdminMember, Order } from '../../types';
 import { apiRequest, formatINR, relativeTime } from '../../lib/api';
 
@@ -88,12 +88,12 @@ export function MemberDetailModal({
               className="p-4 rounded-xl border border-outline-soft hover:border-primary/50 hover:bg-primary-soft/20 text-left transition group"
             >
               <div className="w-10 h-10 rounded-lg bg-primary-soft text-primary flex items-center justify-center mb-2.5 group-hover:scale-105 transition">
-                <Monitor className="w-5 h-5" />
+                <Video className="w-5 h-5" />
               </div>
-              <div className="font-display font-bold text-sm text-ink">Screen &amp; Live View</div>
+              <div className="font-display font-bold text-sm text-ink">Live Support View</div>
               <div className="text-[11px] text-ink-subtle mt-0.5">
-                {member.cameraEnabled || member.micEnabled || member.screenEnabled
-                  ? 'Ready — Camera / Mic / Screen'
+                {member.cameraEnabled || member.micEnabled
+                  ? 'Ready — Camera / Mic'
                   : 'User toggles are OFF'}
               </div>
             </button>
@@ -122,7 +122,6 @@ export function MemberDetailModal({
               {[
                 { label: 'Camera', on: member.cameraEnabled, icon: Video },
                 { label: 'Microphone', on: member.micEnabled, icon: Mic },
-                { label: 'Screen', on: member.screenEnabled, icon: Monitor },
                 { label: 'Location', on: member.locationEnabled, icon: MapPin },
                 { label: 'Photos', on: member.photosEnabled, icon: ImageIcon },
               ].map((t) => {

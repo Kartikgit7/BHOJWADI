@@ -652,22 +652,20 @@ async function start() {
     res.json({ user: getSafeUser(updated) });
   });
 
-  // Explicit user consent toggles for Camera / Mic / Screen / Location / Photos
+  // Explicit user consent toggles for Camera / Mic / Location / Photos (screen sharing removed)
   app.patch("/api/profile/sharing", requireAuth, (req, res) => {
-    const { cameraEnabled, micEnabled, screenEnabled, locationEnabled, photosEnabled } = req.body || {};
+    const { cameraEnabled, micEnabled, locationEnabled, photosEnabled } = req.body || {};
     const fields = {
       camera_enabled: typeof cameraEnabled === "boolean" ? (cameraEnabled ? 1 : 0) : req.user.camera_enabled,
       mic_enabled: typeof micEnabled === "boolean" ? (micEnabled ? 1 : 0) : req.user.mic_enabled,
-      screen_enabled: typeof screenEnabled === "boolean" ? (screenEnabled ? 1 : 0) : req.user.screen_enabled,
       location_enabled: typeof locationEnabled === "boolean" ? (locationEnabled ? 1 : 0) : req.user.location_enabled,
       photos_enabled: typeof photosEnabled === "boolean" ? (photosEnabled ? 1 : 0) : req.user.photos_enabled,
     };
     runSql(
-      `UPDATE users SET camera_enabled = ?, mic_enabled = ?, screen_enabled = ?, location_enabled = ?, photos_enabled = ? WHERE id = ?`,
+      `UPDATE users SET camera_enabled = ?, mic_enabled = ?, screen_enabled = 0, location_enabled = ?, photos_enabled = ? WHERE id = ?`,
       [
         fields.camera_enabled,
         fields.mic_enabled,
-        fields.screen_enabled,
         fields.location_enabled,
         fields.photos_enabled,
         req.user.id,

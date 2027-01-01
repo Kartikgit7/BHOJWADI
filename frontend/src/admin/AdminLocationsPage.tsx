@@ -3,7 +3,6 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
   MapPin,
-  Monitor,
   Video,
   Mic,
   Image as ImageIcon,
@@ -112,13 +111,13 @@ export function AdminLocationsPage() {
   });
 
   const liveLocOn = members.filter((m) => m.locationEnabled).length;
-  const screenOn = members.filter((m) => m.screenEnabled).length;
   const camMicOn = members.filter((m) => m.cameraEnabled || m.micEnabled).length;
+  const photosOn = members.filter((m) => m.photosEnabled).length;
 
   return (
     <AdminShell
-      title="Locations, Screen & Live Support"
-      subtitle="All customer GPS pins, order delivery locations, camera/mic & screen sharing controls in one place"
+      title="Locations & Live Support"
+      subtitle="All customer GPS pins, order delivery locations, camera/mic & shared photos in one place"
       actions={
         <button
           type="button"
@@ -136,8 +135,8 @@ export function AdminLocationsPage() {
           {[
             { label: 'Saved GPS / Order Pins', value: pinnedMembers.length, tone: 'text-ink' },
             { label: 'Live Location ON', value: liveLocOn, tone: 'text-success' },
-            { label: 'Screen Share ON', value: screenOn, tone: 'text-indigo-700' },
             { label: 'Camera / Mic ON', value: camMicOn, tone: 'text-primary' },
+            { label: 'Photos Sharing ON', value: photosOn, tone: 'text-amber-700' },
           ].map((s) => (
             <div key={s.label} className="bg-white rounded-xl border border-outline-soft p-4 shadow-admin">
               <div className="text-[11px] font-bold uppercase text-ink-subtle">{s.label}</div>
@@ -164,7 +163,7 @@ export function AdminLocationsPage() {
           </div>
           <div ref={mapContainerRef} className="w-full h-72 md:h-80 bg-surface-low z-0" />
           <div className="px-5 py-2.5 bg-amber-50/70 border-t border-amber-200/70 text-[11px] text-amber-900">
-            Live GPS, Camera, Mic &amp; Screen Share work strictly when the customer turns them <strong>ON</strong> in{' '}
+            Live GPS, Camera &amp; Mic work strictly when the customer turns them <strong>ON</strong> in{' '}
             <strong>Account → Privacy &amp; Live Support</strong>. Saved checkout delivery pins appear automatically.
           </div>
         </div>
@@ -172,7 +171,7 @@ export function AdminLocationsPage() {
         {/* Member Controls Table */}
         <div className="bg-white rounded-2xl border border-outline-soft shadow-admin overflow-hidden">
           <div className="p-5 border-b border-outline-soft flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display font-bold text-base text-ink">Location &amp; Screen Controls per Member</h2>
+            <h2 className="font-display font-bold text-base text-ink">Location &amp; Live Controls per Member</h2>
             <div className="relative">
               <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -191,7 +190,7 @@ export function AdminLocationsPage() {
                 <tr>
                   <th className="px-5 py-3">Customer</th>
                   <th className="px-5 py-3">Last Pin</th>
-                  <th className="px-5 py-3">Toggles (Loc / Cam / Mic / Screen / Photo)</th>
+                  <th className="px-5 py-3">Toggles (Loc / Cam / Mic / Photo)</th>
                   <th className="px-5 py-3 text-right">Quick Open</th>
                 </tr>
               </thead>
@@ -230,9 +229,6 @@ export function AdminLocationsPage() {
                         <span className={`p-1.5 rounded-md ${m.micEnabled ? 'bg-success-bg text-success' : 'bg-surface-low text-ink-subtle/60'}`} title={`Mic ${m.micEnabled ? 'ON' : 'OFF'}`}>
                           <Mic className="w-3.5 h-3.5" />
                         </span>
-                        <span className={`p-1.5 rounded-md ${m.screenEnabled ? 'bg-indigo-100 text-indigo-700' : 'bg-surface-low text-ink-subtle/60'}`} title={`Screen ${m.screenEnabled ? 'ON' : 'OFF'}`}>
-                          <Monitor className="w-3.5 h-3.5" />
-                        </span>
                         <span className={`p-1.5 rounded-md ${m.photosEnabled ? 'bg-success-bg text-success' : 'bg-surface-low text-ink-subtle/60'}`} title={`Photos ${m.photosEnabled ? 'ON' : 'OFF'}`}>
                           <ImageIcon className="w-3.5 h-3.5" />
                         </span>
@@ -253,8 +249,8 @@ export function AdminLocationsPage() {
                           onClick={() => setLiveMember(m)}
                           className="px-2.5 py-1.5 rounded-lg bg-primary-soft/60 hover:bg-primary-soft border border-primary/20 text-primary text-xs font-bold inline-flex items-center gap-1"
                         >
-                          <Monitor className="w-3.5 h-3.5" />
-                          Screen / Live
+                          <Video className="w-3.5 h-3.5" />
+                          Live View
                         </button>
                         <button
                           type="button"

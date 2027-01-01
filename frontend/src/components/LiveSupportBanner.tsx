@@ -1,5 +1,5 @@
 import React from 'react';
-import { Video, Mic, Monitor, Square } from 'lucide-react';
+import { Video, Mic, Square } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function LiveSupportBanner() {
@@ -23,11 +23,6 @@ export function LiveSupportBanner() {
             {activeLiveSupport.microphone && (
               <span className="inline-flex items-center gap-1">
                 <Mic className="w-3 h-3 text-emerald-400" /> Mic
-              </span>
-            )}
-            {activeLiveSupport.screen && (
-              <span className="inline-flex items-center gap-1">
-                <Monitor className="w-3 h-3 text-emerald-400" /> Screen
               </span>
             )}
           </div>

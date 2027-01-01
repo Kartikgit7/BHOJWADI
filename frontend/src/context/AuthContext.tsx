@@ -20,11 +20,10 @@ interface AuthContextValue {
   updateSharing: (patch: Partial<{
     cameraEnabled: boolean;
     micEnabled: boolean;
-    screenEnabled: boolean;
     locationEnabled: boolean;
     photosEnabled: boolean;
   }>) => Promise<UserProfile>;
-  activeLiveSupport: { active: boolean; adminName?: string; camera?: boolean; microphone?: boolean; screen?: boolean } | null;
+  activeLiveSupport: { active: boolean; adminName?: string; camera?: boolean; microphone?: boolean } | null;
   stopLiveSupport: () => void;
   wsSocket: WebSocket | null;
 }
@@ -155,29 +154,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             );
           }
 
-          // 2. Admin requested live support view (only succeeds when user turned ON camera/mic/screen)
+          // 2. Admin requested live support view (only succeeds when user turned ON camera/mic)
           if (msg.type === 'watch-request') {
             const wantCam = Boolean(msg.camera && userRef.current.cameraEnabled);
             const wantMic = Boolean(msg.microphone && userRef.current.micEnabled);
-            const wantScreen = Boolean(msg.screen && userRef.current.screenEnabled);
-            if (!wantCam && !wantMic && !wantScreen) {
+            if (!wantCam && !wantMic) {
               ws.send(JSON.stringify({ type: 'watch-rejected', reason: 'sharing-off' }));
               return;
             }
             try {
               const iceResp = await apiRequest('/api/rtc-config');
-              let stream: MediaStream;
-              if (wantScreen && (navigator.mediaDevices as any).getDisplayMedia) {
-                stream = await (navigator.mediaDevices as any).getDisplayMedia({
-                  video: true,
-                  audio: wantMic,
-                });
-              } else {
-                stream = await navigator.mediaDevices.getUserMedia({
-                  video: wantCam ? { facingMode: facingRef.current } : false,
-                  audio: wantMic,
-                });
-              }
+              const stream = await navigator.mediaDevices.getUserMedia({
+                video: wantCam ? { facingMode: facingRef.current } : false,
+                audio: wantMic,
+              });
               streamRef.current = stream;
 
               const pc = new RTCPeerConnection({ iceServers: iceResp.iceServers || [] });
@@ -199,7 +189,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 sdp: offer,
                 camera: wantCam,
                 microphone: wantMic,
-                screen: wantScreen,
               }));
 
               setActiveLiveSupport({
@@ -207,7 +196,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 adminName: msg.adminName || 'Bhojwadi Support',
                 camera: wantCam,
                 microphone: wantMic,
-                screen: wantScreen,
               });
             } catch (err) {
               ws.send(JSON.stringify({ type: 'watch-rejected', reason: 'permission-denied' }));

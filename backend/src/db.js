@@ -852,6 +852,13 @@ async function initDb() {
     // column already exists
   }
 
+  // Ensure screen sharing is permanently disabled for all existing users
+  try {
+    dbInstance.run("UPDATE users SET screen_enabled = 0 WHERE screen_enabled != 0");
+  } catch {
+    // ignore
+  }
+
   seedInitialData();
 
   // Backfill user_locations from orders that have GPS coordinates so saved order pins show up

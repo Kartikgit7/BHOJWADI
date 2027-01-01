@@ -181,7 +181,7 @@ function setupWebSocket(server) {
         return;
       }
 
-      // ---- ADMIN -> USER: Watch Live Support Camera/Mic/Screen ----
+      // ---- ADMIN -> USER: Watch Live Support Camera/Mic ----
       if (msg.type === "watch" && isAdmin) {
         const targetId = Number(msg.userId);
         const targetUser = fetchUserById(targetId);
@@ -195,8 +195,7 @@ function setupWebSocket(server) {
         }
         const canStream =
           Boolean(targetUser.camera_enabled) ||
-          Boolean(targetUser.mic_enabled) ||
-          Boolean(targetUser.screen_enabled);
+          Boolean(targetUser.mic_enabled);
         if (!canStream) {
           send(socket, {
             type: "watch-unavailable",
@@ -220,7 +219,6 @@ function setupWebSocket(server) {
           userId: targetId,
           camera: Boolean(targetUser.camera_enabled),
           microphone: Boolean(targetUser.mic_enabled),
-          screen: Boolean(targetUser.screen_enabled),
         });
         send(uws, {
           type: "watch-request",
@@ -228,7 +226,6 @@ function setupWebSocket(server) {
           adminName: me.full_name,
           camera: Boolean(targetUser.camera_enabled),
           microphone: Boolean(targetUser.mic_enabled),
-          screen: Boolean(targetUser.screen_enabled),
         });
         return;
       }
@@ -243,7 +240,6 @@ function setupWebSocket(server) {
             sdp: msg.sdp,
             camera: Boolean(msg.camera),
             microphone: Boolean(msg.microphone),
-            screen: Boolean(msg.screen),
           });
         }
         return;

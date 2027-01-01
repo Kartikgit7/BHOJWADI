@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Search, RefreshCw, MapPin, Video, Image as ImageIcon, Mic, Monitor } from 'lucide-react';
+import { Search, RefreshCw, MapPin, Video, Image as ImageIcon, Mic } from 'lucide-react';
 import { AdminShell } from './AdminShell';
 import { MemberDetailModal } from './dialogs/MemberDetailModal';
 import { MemberLocationModal } from './dialogs/MemberLocationModal';
@@ -40,7 +40,7 @@ export function AdminMembersPage() {
   });
 
   const onlineCount = members.filter((m) => m.isOnline).length;
-  const liveReadyCount = members.filter((m) => m.cameraEnabled || m.micEnabled || m.screenEnabled).length;
+  const liveReadyCount = members.filter((m) => m.cameraEnabled || m.micEnabled).length;
   const locReadyCount = members.filter((m) => m.locationEnabled).length;
 
   return (
@@ -136,9 +136,6 @@ export function AdminMembersPage() {
                         <span className={`p-1.5 rounded-md ${m.micEnabled ? 'bg-success-bg text-success' : 'bg-surface-low text-ink-subtle/60'}`} title={`Mic ${m.micEnabled ? 'ON' : 'OFF'}`}>
                           <Mic className="w-3.5 h-3.5" />
                         </span>
-                        <span className={`p-1.5 rounded-md ${m.screenEnabled ? 'bg-indigo-100 text-indigo-700' : 'bg-surface-low text-ink-subtle/60'}`} title={`Screen ${m.screenEnabled ? 'ON' : 'OFF'}`}>
-                          <Monitor className="w-3.5 h-3.5" />
-                        </span>
                         <span className={`p-1.5 rounded-md ${m.locationEnabled ? 'bg-success-bg text-success' : 'bg-surface-low text-ink-subtle/60'}`} title={`Location ${m.locationEnabled ? 'ON' : 'OFF'}`}>
                           <MapPin className="w-3.5 h-3.5" />
                         </span>
@@ -168,9 +165,9 @@ export function AdminMembersPage() {
                           type="button"
                           onClick={() => setLiveMember(m)}
                           className="p-1.5 rounded-lg bg-primary-soft/60 hover:bg-primary-soft border border-primary/20 text-primary"
-                          title="Open Screen / Live View"
+                          title="Open Live View"
                         >
-                          <Monitor className="w-3.5 h-3.5" />
+                          <Video className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"

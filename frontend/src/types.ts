@@ -257,7 +257,6 @@ export interface UserProfile {
   lastSeenAt: string | null;
   cameraEnabled: boolean;
   micEnabled: boolean;
-  screenEnabled: boolean;
   locationEnabled: boolean;
   photosEnabled: boolean;
   createdAt: string;
