@@ -16,6 +16,18 @@ function signToken(user) {
   );
 }
 
+function isAdminRole(role) {
+  return role === "admin" || role === "superadmin";
+}
+
+function isSuperAdminUser(user) {
+  if (!user) return false;
+  return (
+    user.role === "superadmin" ||
+    String(user.email || "").toLowerCase() === "admin@bhojwadi.com"
+  );
+}
+
 function getSafeUser(row) {
   if (!row) return null;
   return {
@@ -24,6 +36,7 @@ function getSafeUser(row) {
     email: row.email,
     phone: row.phone || "",
     role: row.role,
+    isSuperAdmin: isSuperAdminUser(row),
     addressLine: row.address_line || "",
     city: row.city || "",
     pincode: row.pincode || "",
@@ -94,7 +107,7 @@ function optionalAuth(req, _res, next) {
 
 function requireAdmin(req, res, next) {
   requireAuth(req, res, () => {
-    if (req.user.role !== "admin") {
+    if (!isAdminRole(req.user.role)) {
       return res
         .status(403)
         .json({ error: "Admin privileges required for this action." });
@@ -103,12 +116,26 @@ function requireAdmin(req, res, next) {
   });
 }
 
+function requireSuperAdmin(req, res, next) {
+  requireAuth(req, res, () => {
+    if (!isSuperAdminUser(req.user)) {
+      return res
+        .status(403)
+        .json({ error: "Super Admin privileges required for this action." });
+    }
+    next();
+  });
+}
+
 module.exports = {
   JWT_SECRET,
+  isAdminRole,
+  isSuperAdminUser,
   signToken,
   getSafeUser,
   fetchUserById,
   requireAuth,
   optionalAuth,
   requireAdmin,
+  requireSuperAdmin,
 };

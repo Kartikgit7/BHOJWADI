@@ -141,7 +141,7 @@ function setupWebSocket(server) {
         return;
       }
       me = user;
-      isAdmin = user.role === "admin";
+      isAdmin = user.role === "admin" || user.role === "superadmin";
       authenticated = true;
 
       const now = new Date().toISOString();

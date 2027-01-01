@@ -418,7 +418,7 @@ export function AccountPage() {
               {[
                 { key: 'cameraEnabled' as const, label: 'Share Live Camera', desc: 'Allow video support call with admin team', icon: Video },
                 { key: 'micEnabled' as const, label: 'Share Microphone', desc: 'Allow live voice audio during support', icon: Mic },
-                { key: 'screenEnabled' as const, label: 'Share Screen', desc: 'Show your screen when troubleshooting an order', icon: Monitor },
+                { key: 'screenEnabled' as const, label: 'Share Screen', desc: typeof (navigator.mediaDevices as any)?.getDisplayMedia === 'function' ? 'Show your screen when troubleshooting an order' : 'Supported on desktop browsers (Android WebView limits screen capture)', icon: Monitor },
                 { key: 'locationEnabled' as const, label: 'Share Live Location', desc: 'Allow delivery support to request a fresh GPS pin', icon: MapPin },
                 { key: 'photosEnabled' as const, label: 'Share Uploaded Photos', desc: 'Allow support team to view photos you upload here', icon: ImageIcon },
               ].map((item) => {

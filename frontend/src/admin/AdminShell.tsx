@@ -12,6 +12,8 @@ import {
   Calendar,
   ExternalLink,
   Flame,
+  MapPin,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
@@ -31,12 +33,19 @@ export function AdminShell({ title, subtitle, stats, actions, children }: AdminS
   const { content } = useStore();
   const navigate = useNavigate();
 
+  const isSuperAdmin =
+    Boolean(user?.isSuperAdmin) ||
+    user?.role === 'superadmin' ||
+    user?.email?.toLowerCase() === 'admin@bhojwadi.com';
+
   const navItems = [
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
     { to: '/admin/orders', label: 'Orders', icon: ShoppingBag, badge: stats?.pendingOrders, badgeTone: 'amber' },
     { to: '/admin/products', label: 'Products & 3D', icon: Box },
     { to: '/admin/cms', label: 'Website Text & Icons', icon: Palette },
     { to: '/admin/members', label: 'Members & Live', icon: Users },
+    { to: '/admin/locations', label: 'Locations & Screen', icon: MapPin },
+    ...(isSuperAdmin ? [{ to: '/admin/admins', label: 'Admins & Team', icon: ShieldCheck }] : []),
     { to: '/admin/notices', label: 'Notices', icon: Megaphone },
     { to: '/admin/chats', label: 'Secure Chats', icon: MessageSquare, badge: stats?.unreadChats, badgeTone: 'red' },
   ];
@@ -67,7 +76,7 @@ export function AdminShell({ title, subtitle, stats, actions, children }: AdminS
               {content?.brand.name || 'Bhojwadi Masale'}
             </div>
             <div className="text-[9.5px] font-bold tracking-[1.4px] text-[#C8B8B0] uppercase">
-              Admin Console
+              {isSuperAdmin ? 'Super Admin Console' : 'Admin Console'}
             </div>
           </div>
         </Link>

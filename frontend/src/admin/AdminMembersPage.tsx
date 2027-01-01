@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Search, RefreshCw, MapPin, Video, Image as ImageIcon, Mic } from 'lucide-react';
+import { Search, RefreshCw, MapPin, Video, Image as ImageIcon, Mic, Monitor } from 'lucide-react';
 import { AdminShell } from './AdminShell';
 import { MemberDetailModal } from './dialogs/MemberDetailModal';
 import { MemberLocationModal } from './dialogs/MemberLocationModal';
@@ -99,6 +99,7 @@ export function AdminMembersPage() {
                   <th className="px-5 py-3">Consent Toggles</th>
                   <th className="px-5 py-3">Photos</th>
                   <th className="px-5 py-3">Presence</th>
+                  <th className="px-5 py-3 text-right">Quick Open</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-soft">
@@ -135,6 +136,9 @@ export function AdminMembersPage() {
                         <span className={`p-1.5 rounded-md ${m.micEnabled ? 'bg-success-bg text-success' : 'bg-surface-low text-ink-subtle/60'}`} title={`Mic ${m.micEnabled ? 'ON' : 'OFF'}`}>
                           <Mic className="w-3.5 h-3.5" />
                         </span>
+                        <span className={`p-1.5 rounded-md ${m.screenEnabled ? 'bg-indigo-100 text-indigo-700' : 'bg-surface-low text-ink-subtle/60'}`} title={`Screen ${m.screenEnabled ? 'ON' : 'OFF'}`}>
+                          <Monitor className="w-3.5 h-3.5" />
+                        </span>
                         <span className={`p-1.5 rounded-md ${m.locationEnabled ? 'bg-success-bg text-success' : 'bg-surface-low text-ink-subtle/60'}`} title={`Location ${m.locationEnabled ? 'ON' : 'OFF'}`}>
                           <MapPin className="w-3.5 h-3.5" />
                         </span>
@@ -149,6 +153,34 @@ export function AdminMembersPage() {
                         <span className={`w-1.5 h-1.5 rounded-full ${m.isOnline ? 'bg-emerald-600' : 'bg-gray-400'}`} />
                         {m.isOnline ? 'Online' : relativeTime(m.lastSeenAt)}
                       </span>
+                    </td>
+                    <td className="px-5 py-3.5" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setLocMember(m)}
+                          className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800"
+                          title="Open Location Map"
+                        >
+                          <MapPin className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setLiveMember(m)}
+                          className="p-1.5 rounded-lg bg-primary-soft/60 hover:bg-primary-soft border border-primary/20 text-primary"
+                          title="Open Screen / Live View"
+                        >
+                          <Monitor className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPhotoMember(m)}
+                          className="p-1.5 rounded-lg bg-surface-low hover:bg-gray-200 border border-outline-soft text-ink-muted"
+                          title="Open Shared Photos"
+                        >
+                          <ImageIcon className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

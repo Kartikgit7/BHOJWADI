@@ -853,6 +853,28 @@ async function initDb() {
   }
 
   seedInitialData();
+
+  // Backfill user_locations from orders that have GPS coordinates so saved order pins show up
+  try {
+    const ordersWithPin = queryAll(
+      "SELECT user_id, latitude, longitude, created_at FROM orders WHERE user_id IS NOT NULL AND latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY id DESC"
+    );
+    for (const o of ordersWithPin) {
+      const hasLoc = queryOne(
+        "SELECT id FROM user_locations WHERE user_id = ? LIMIT 1",
+        [o.user_id]
+      );
+      if (!hasLoc) {
+        dbInstance.run(
+          "INSERT INTO user_locations (user_id, latitude, longitude, accuracy, source, created_at) VALUES (?, ?, ?, 25, 'order_pin', ?)",
+          [o.user_id, Number(o.latitude), Number(o.longitude), o.created_at || new Date().toISOString()]
+        );
+      }
+    }
+  } catch {
+    // ignore backfill issues
+  }
+
   persistDb();
   return dbInstance;
 }

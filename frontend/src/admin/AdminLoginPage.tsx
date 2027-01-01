@@ -17,7 +17,7 @@ export function AdminLoginPage() {
     setBusy(true);
     try {
       const user = await login(email, password);
-      if (user.role !== 'admin') {
+      if (user.role !== 'admin' && user.role !== 'superadmin') {
         logout();
         setError('Access denied. Only administrator accounts can sign in here.');
         return;

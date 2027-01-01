@@ -8,7 +8,7 @@ const bcrypt = require("bcryptjs");
 const multer = require("multer");
 
 const { initDb, queryAll, queryOne, runSql, DEFAULT_SITE_CONTENT, DEFAULT_STORE_SETTINGS } = require("./db");
-const { signToken, getSafeUser, requireAuth, optionalAuth, requireAdmin } = require("./auth");
+const { signToken, getSafeUser, requireAuth, optionalAuth, requireAdmin, requireSuperAdmin, isAdminRole, isSuperAdminUser } = require("./auth");
 const { setupWebSocket } = require("./ws");
 
 const PORT = Number(process.env.PORT || 4000);
@@ -178,6 +178,12 @@ function parseAdminProfile(row) {
   try {
     modules = JSON.parse(row.modules_json || "[]");
   } catch {}
+  const userRow = queryOne("SELECT id, role FROM users WHERE LOWER(email) = ?", [
+    String(row.email || "").toLowerCase(),
+  ]);
+  const isPrimarySuper =
+    String(row.email || "").toLowerCase() === "admin@bhojwadi.com" ||
+    userRow?.role === "superadmin";
   return {
     id: row.id,
     email: row.email,
@@ -189,10 +195,77 @@ function parseAdminProfile(row) {
     modules,
     notes: row.notes || "",
     isActive: Boolean(row.is_active),
+    hasLogin: Boolean(userRow && isAdminRole(userRow.role)),
+    userId: userRow ? userRow.id : null,
+    userRole: userRow ? userRow.role : null,
+    isSuperAdmin: isPrimarySuper,
     lastSeenAt: row.last_seen_at || null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+function getLatestLocationForUser(userId) {
+  const loc = queryOne(
+    "SELECT * FROM user_locations WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+    [userId]
+  );
+  if (loc) {
+    return {
+      latitude: Number(loc.latitude),
+      longitude: Number(loc.longitude),
+      accuracy: loc.accuracy != null ? Number(loc.accuracy) : null,
+      source: loc.source || "gps",
+      updatedAt: loc.created_at,
+    };
+  }
+  const orderPin = queryOne(
+    "SELECT latitude, longitude, created_at FROM orders WHERE user_id = ? AND latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY id DESC LIMIT 1",
+    [userId]
+  );
+  if (orderPin) {
+    return {
+      latitude: Number(orderPin.latitude),
+      longitude: Number(orderPin.longitude),
+      accuracy: 25,
+      source: "order_pin",
+      updatedAt: orderPin.created_at,
+    };
+  }
+  return null;
+}
+
+function syncAdminLoginUser({ email, fullName, phone, password, role = "admin" }) {
+  const normEmail = String(email || "").trim().toLowerCase();
+  if (!normEmail) return null;
+  const existingUser = queryOne("SELECT * FROM users WHERE LOWER(email) = ?", [normEmail]);
+  const now = new Date().toISOString();
+  if (existingUser) {
+    const nextRole = isSuperAdminUser(existingUser) ? existingUser.role : role;
+    if (password && String(password).length >= 6) {
+      const hash = bcrypt.hashSync(String(password), 10);
+      runSql(
+        "UPDATE users SET full_name = ?, phone = COALESCE(NULLIF(?, ''), phone), role = ?, password_hash = ? WHERE id = ?",
+        [String(fullName || existingUser.full_name).trim(), String(phone || "").trim(), nextRole, hash, existingUser.id]
+      );
+    } else {
+      runSql(
+        "UPDATE users SET full_name = ?, phone = COALESCE(NULLIF(?, ''), phone), role = ? WHERE id = ?",
+        [String(fullName || existingUser.full_name).trim(), String(phone || "").trim(), nextRole, existingUser.id]
+      );
+    }
+    return queryOne("SELECT * FROM users WHERE id = ?", [existingUser.id]);
+  }
+  if (!password || String(password).length < 6) {
+    return null;
+  }
+  const hash = bcrypt.hashSync(String(password), 10);
+  const newUserId = runSql(
+    `INSERT INTO users (full_name, email, phone, password_hash, role, address_line, city, pincode, is_online, last_seen_at)
+     VALUES (?, ?, ?, ?, ?, '', 'Unjha', '384170', 0, ?)`,
+    [String(fullName || normEmail.split("@")[0]).trim(), normEmail, String(phone || "").trim(), hash, role, now]
+  );
+  return queryOne("SELECT * FROM users WHERE id = ?", [newUserId]);
 }
 
 function logAdminActivity(adminEmail, adminName, adminType, action, details = "") {
@@ -539,6 +612,12 @@ async function start() {
     const user = queryOne("SELECT * FROM users WHERE LOWER(email) = ?", [normEmail]);
     if (!user || !bcrypt.compareSync(String(password), user.password_hash)) {
       return res.status(401).json({ error: "Invalid email or password." });
+    }
+    if (isAdminRole(user.role) && !isSuperAdminUser(user)) {
+      const prof = queryOne("SELECT is_active FROM admin_profiles WHERE LOWER(email) = ?", [normEmail]);
+      if (prof && !prof.is_active) {
+        return res.status(403).json({ error: "This admin account is disabled by Super Admin." });
+      }
     }
     const now = new Date().toISOString();
     runSql("UPDATE users SET is_online = 1, last_seen_at = ? WHERE id = ?", [now, user.id]);
@@ -1152,21 +1231,13 @@ async function start() {
         [u.id]
       );
       const photoCount = queryOne("SELECT COUNT(*) AS c FROM shared_photos WHERE user_id = ?", [u.id]).c;
-      const loc = queryOne("SELECT * FROM user_locations WHERE user_id = ? ORDER BY id DESC LIMIT 1", [u.id]);
+      const lastLocation = getLatestLocationForUser(u.id);
       return {
         ...getSafeUser(u),
         orderCount: Number(orderAgg?.count || 0),
         totalSpent: Number(orderAgg?.spent || 0),
         sharedPhotoCount: Number(photoCount || 0),
-        lastLocation: loc
-          ? {
-              latitude: Number(loc.latitude),
-              longitude: Number(loc.longitude),
-              accuracy: loc.accuracy != null ? Number(loc.accuracy) : null,
-              source: loc.source,
-              updatedAt: loc.created_at,
-            }
-          : null,
+        lastLocation,
       };
     });
     res.json({ members });
@@ -1177,26 +1248,35 @@ async function start() {
     res.json({ orders: rows.map(parseOrder) });
   });
 
+  // Overview list of all members with location/camera/mic/screen/photo status
+  app.get("/api/admin/locations", requireAdmin, (_req, res) => {
+    const users = queryAll("SELECT * FROM users WHERE role = 'customer' ORDER BY is_online DESC, id DESC");
+    const items = users.map((u) => {
+      const photoCount = queryOne("SELECT COUNT(*) AS c FROM shared_photos WHERE user_id = ?", [u.id]).c;
+      const orderAgg = queryOne(
+        "SELECT COUNT(*) AS count, COALESCE(SUM(total_amount), 0) AS spent FROM orders WHERE user_id = ? AND status != 'cancelled'",
+        [u.id]
+      );
+      return {
+        ...getSafeUser(u),
+        orderCount: Number(orderAgg?.count || 0),
+        totalSpent: Number(orderAgg?.spent || 0),
+        sharedPhotoCount: Number(photoCount || 0),
+        lastLocation: getLatestLocationForUser(u.id),
+      };
+    });
+    res.json({ members: items });
+  });
+
   app.get("/api/admin/locations/:userId", requireAdmin, (req, res) => {
     const uid = Number(req.params.userId);
     const user = queryOne("SELECT * FROM users WHERE id = ?", [uid]);
     if (!user) return res.status(404).json({ error: "Member not found." });
-    const loc = queryOne(
-      "SELECT * FROM user_locations WHERE user_id = ? ORDER BY id DESC LIMIT 1",
-      [uid]
-    );
+    const location = getLatestLocationForUser(uid);
     res.json({
       locationEnabled: Boolean(user.location_enabled),
       isOnline: Boolean(user.is_online),
-      location: loc
-        ? {
-            latitude: Number(loc.latitude),
-            longitude: Number(loc.longitude),
-            accuracy: loc.accuracy != null ? Number(loc.accuracy) : null,
-            source: loc.source,
-            updatedAt: loc.created_at,
-          }
-        : null,
+      location,
     });
   });
 
@@ -1434,19 +1514,23 @@ async function start() {
     res.json({ profiles: rows.map(parseAdminProfile) });
   });
 
-  app.post("/api/admin/profiles", requireAdmin, (req, res) => {
-    const { email, fullName, phone, adminType, shiftLabel, modules, notes } = req.body || {};
+  app.post("/api/admin/profiles", requireSuperAdmin, (req, res) => {
+    const { email, fullName, phone, password, adminType, shiftLabel, modules, notes, isActive, makeSuperAdmin } = req.body || {};
     const normEmail = String(email || "").trim().toLowerCase();
     if (!normEmail || !fullName) {
       return res.status(400).json({ error: "Name and email are required." });
     }
+    if (password && String(password).length < 6) {
+      return res.status(400).json({ error: "Password must be at least 6 characters." });
+    }
     const typeKey = ADMIN_TYPE_PRESETS[adminType] ? adminType : "store_manager";
     const preset = ADMIN_TYPE_PRESETS[typeKey];
     const now = new Date().toISOString();
+    const targetRole = makeSuperAdmin ? "superadmin" : "admin";
     const existing = queryOne("SELECT * FROM admin_profiles WHERE LOWER(email) = ?", [normEmail]);
     if (existing) {
       runSql(
-        `UPDATE admin_profiles SET full_name = ?, phone = ?, admin_type = ?, department_label = ?, shift_label = ?, modules_json = ?, notes = ?, updated_at = ? WHERE id = ?`,
+        `UPDATE admin_profiles SET full_name = ?, phone = ?, admin_type = ?, department_label = ?, shift_label = ?, modules_json = ?, notes = ?, is_active = ?, updated_at = ? WHERE id = ?`,
         [
           String(fullName).trim(),
           String(phone || "").trim(),
@@ -1455,17 +1539,22 @@ async function start() {
           String(shiftLabel || existing.shift_label || "General Shift"),
           JSON.stringify(Array.isArray(modules) ? modules : preset.modules),
           String(notes ?? existing.notes ?? ""),
+          typeof isActive === "boolean" ? (isActive ? 1 : 0) : existing.is_active,
           now,
           existing.id,
         ]
       );
+      if (password || makeSuperAdmin !== undefined) {
+        syncAdminLoginUser({ email: normEmail, fullName, phone, password, role: targetRole });
+      }
       const updated = parseAdminProfile(queryOne("SELECT * FROM admin_profiles WHERE id = ?", [existing.id]));
+      logAdminActivity(req.user.email, req.user.full_name, "superadmin", "Admin Updated", `${updated.fullName} (${updated.email}) → ${updated.departmentLabel}`);
       wsHub.broadcastAll({ type: "admin-profile-updated", profile: updated });
       return res.json({ profile: updated });
     }
     const id = runSql(
       `INSERT INTO admin_profiles (email, full_name, phone, admin_type, department_label, shift_label, modules_json, notes, is_active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         normEmail,
         String(fullName).trim(),
@@ -1475,21 +1564,26 @@ async function start() {
         String(shiftLabel || "General Shift"),
         JSON.stringify(Array.isArray(modules) ? modules : preset.modules),
         String(notes || ""),
+        isActive === false ? 0 : 1,
         now,
         now,
       ]
     );
+    syncAdminLoginUser({ email: normEmail, fullName, phone, password, role: targetRole });
     const created = parseAdminProfile(queryOne("SELECT * FROM admin_profiles WHERE id = ?", [id]));
-    logAdminActivity(req.user.email, req.user.full_name, "superadmin", "Admin Added", `${created.fullName} → ${created.departmentLabel}`);
+    logAdminActivity(req.user.email, req.user.full_name, "superadmin", "Admin Added", `${created.fullName} → ${created.departmentLabel}${created.hasLogin ? " (login enabled)" : " (no password yet)"}`);
     wsHub.broadcastAll({ type: "admin-profile-updated", profile: created });
     res.status(201).json({ profile: created });
   });
 
-  app.patch("/api/admin/profiles/:key", requireAdmin, (req, res) => {
+  app.patch("/api/admin/profiles/:key", requireSuperAdmin, (req, res) => {
     const rawKey = decodeURIComponent(req.params.key || "").trim();
     const byId = /^\d+$/.test(rawKey) ? queryOne("SELECT * FROM admin_profiles WHERE id = ?", [Number(rawKey)]) : null;
     const existing = byId || queryOne("SELECT * FROM admin_profiles WHERE LOWER(email) = ?", [rawKey.toLowerCase()]);
-    const { adminType, departmentLabel, shiftLabel, modules, notes, isActive, fullName, phone } = req.body || {};
+    const { adminType, departmentLabel, shiftLabel, modules, notes, isActive, fullName, phone, password, makeSuperAdmin } = req.body || {};
+    if (password && String(password).length < 6) {
+      return res.status(400).json({ error: "Password must be at least 6 characters." });
+    }
     const now = new Date().toISOString();
 
     const typeKey = adminType && ADMIN_TYPE_PRESETS[adminType] ? adminType : (existing?.admin_type || "store_manager");
@@ -1497,13 +1591,14 @@ async function start() {
     const nextModules = Array.isArray(modules) ? modules : (adminType ? preset.modules : JSON.parse(existing?.modules_json || JSON.stringify(preset.modules)));
 
     let targetId = existing?.id;
+    let targetEmail = existing?.email || rawKey.toLowerCase();
     if (!existing) {
       if (!rawKey.includes("@")) return res.status(404).json({ error: "Admin profile not found." });
       targetId = runSql(
         `INSERT INTO admin_profiles (email, full_name, phone, admin_type, department_label, shift_label, modules_json, notes, is_active, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
-          rawKey.toLowerCase(),
+          targetEmail,
           String(fullName || rawKey.split("@")[0]),
           String(phone || ""),
           typeKey,
@@ -1543,20 +1638,50 @@ async function start() {
         ]
       );
     }
+    if (password || makeSuperAdmin !== undefined || fullName || phone) {
+      const existingUser = queryOne("SELECT role FROM users WHERE LOWER(email) = ?", [targetEmail]);
+      const nextRole =
+        makeSuperAdmin === true
+          ? "superadmin"
+          : makeSuperAdmin === false
+          ? "admin"
+          : existingUser?.role === "superadmin"
+          ? "superadmin"
+          : "admin";
+      if (password || existingUser) {
+        syncAdminLoginUser({
+          email: targetEmail,
+          fullName: fullName || existing?.full_name,
+          phone: phone || existing?.phone,
+          password,
+          role: nextRole,
+        });
+      }
+    }
     const updated = parseAdminProfile(queryOne("SELECT * FROM admin_profiles WHERE id = ?", [targetId]));
     logAdminActivity(
       req.user.email,
       req.user.full_name,
       "superadmin",
-      "Admin Type Changed",
+      password ? "Admin Password Reset" : "Admin Type Changed",
       `${updated.fullName} (${updated.email}) → ${updated.departmentLabel}`
     );
     wsHub.broadcastAll({ type: "admin-profile-updated", profile: updated });
     res.json({ profile: updated });
   });
 
-  app.delete("/api/admin/profiles/:id", requireAdmin, (req, res) => {
-    runSql("DELETE FROM admin_profiles WHERE id = ?", [Number(req.params.id)]);
+  app.delete("/api/admin/profiles/:id", requireSuperAdmin, (req, res) => {
+    const id = Number(req.params.id);
+    const existing = queryOne("SELECT * FROM admin_profiles WHERE id = ?", [id]);
+    if (!existing) return res.status(404).json({ error: "Admin profile not found." });
+    const normEmail = String(existing.email || "").toLowerCase();
+    if (normEmail === "admin@bhojwadi.com" || normEmail === String(req.user.email || "").toLowerCase()) {
+      return res.status(400).json({ error: "Cannot delete the primary Super Admin account." });
+    }
+    runSql("DELETE FROM admin_profiles WHERE id = ?", [id]);
+    runSql("UPDATE users SET role = 'customer' WHERE LOWER(email) = ? AND role != 'superadmin'", [normEmail]);
+    logAdminActivity(req.user.email, req.user.full_name, "superadmin", "Admin Removed", `${existing.full_name} (${existing.email})`);
+    wsHub.broadcastAll({ type: "admin-profile-updated" });
     res.json({ ok: true });
   });
 

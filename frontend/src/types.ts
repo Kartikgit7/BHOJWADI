@@ -246,7 +246,8 @@ export interface UserProfile {
   fullName: string;
   email: string;
   phone: string;
-  role: 'admin' | 'customer';
+  role: 'superadmin' | 'admin' | 'customer';
+  isSuperAdmin?: boolean;
   addressLine: string;
   city: string;
   pincode: string;
@@ -366,4 +367,40 @@ export interface Coupon {
   maxDiscount: number;
   description: string;
   isActive: boolean;
+}
+
+export interface AdminTypePreset {
+  key: string;
+  label: string;
+  modules: string[];
+}
+
+export interface AdminProfile {
+  id: number;
+  email: string;
+  fullName: string;
+  phone: string;
+  adminType: string;
+  departmentLabel: string;
+  shiftLabel: string;
+  modules: string[];
+  notes: string;
+  isActive: boolean;
+  hasLogin?: boolean;
+  userId?: number | null;
+  userRole?: string | null;
+  isSuperAdmin?: boolean;
+  lastSeenAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminActivityLog {
+  id: number;
+  adminEmail: string;
+  adminName: string;
+  adminType: string;
+  action: string;
+  details: string;
+  createdAt: string;
 }

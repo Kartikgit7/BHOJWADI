@@ -150,7 +150,18 @@ export function LiveViewModal({ member, onClose }: LiveViewModalProps) {
                 <Video className="w-7 h-7 text-amber-300" />
               </div>
               <p className="text-sm font-semibold text-white">{message}</p>
-              <p className="text-xs text-heritage-muted mt-2">
+              <div className="flex items-center justify-center gap-2 mt-3 flex-wrap">
+                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${member.cameraEnabled ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-white/60'}`}>
+                  Camera: {member.cameraEnabled ? 'ON' : 'OFF'}
+                </span>
+                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${member.micEnabled ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-white/60'}`}>
+                  Mic: {member.micEnabled ? 'ON' : 'OFF'}
+                </span>
+                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${member.screenEnabled ? 'bg-indigo-500/30 text-indigo-200' : 'bg-white/10 text-white/60'}`}>
+                  Screen: {member.screenEnabled ? 'ON' : 'OFF'}
+                </span>
+              </div>
+              <p className="text-xs text-heritage-muted mt-3">
                 Customers must explicitly turn ON Camera, Mic, or Screen sharing in their Account → Privacy &amp; Live Support tab.
               </p>
             </div>

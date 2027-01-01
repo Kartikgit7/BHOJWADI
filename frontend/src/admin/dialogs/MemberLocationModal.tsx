@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { X, Crosshair, ExternalLink, MapPin } from 'lucide-react';
 import type { AdminMember, LastLocation } from '../../types';
 import { apiRequest, getStoredToken, getWsUrl, relativeTime } from '../../lib/api';
